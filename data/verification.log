@@ -1,0 +1,26 @@
+PASS: independent exp/phi enclosures through +/-50, widths < 10^-60; polynomial-tail constants incl. log 2, log 3, pi bounds
+n=2: q=2..12 exact Gaussian-vs-occupancy differences enclosed in (-10^-65,10^-65)
+n=3: q=2..12 exact Gaussian-vs-occupancy differences enclosed in (-10^-65,10^-65)
+n=4: q=2..12 exact Gaussian-vs-occupancy differences enclosed in (-10^-65,10^-65)
+n=5: q=2..12 exact Gaussian-vs-occupancy differences enclosed in (-10^-65,10^-65)
+PASS: 44 exact 65-digit Gaussian-sum replays (q=2..12, n=2..5), q=2 factor at 6 sizes, occupancy law checked by multinomial counting at 44 sizes and by brute-force tuple enumeration at 33
+q=3: root signs, 2 small n, 2 boxes incl. w=0; F/w >= 198339/500000
+q=4: root signs, 3 small n, 4 boxes incl. w=0; F/w >= 84487/1000000
+q=5: global optimizer bracket, 4 small n, 4 rational boxes incl. w=0; min claimed F/w=58811/1000000
+q=6: global optimizer bracket, 5 small n, 6 rational boxes incl. w=0; min claimed F/w=23959/31250
+q=7: global optimizer bracket, 6 small n, 6 rational boxes incl. w=0; min claimed F/w=36439/1000000
+q=8: global optimizer bracket, 7 small n, 7 rational boxes incl. w=0; min claimed F/w=511749/500000
+q=9: global optimizer bracket, 8 small n, 8 rational boxes incl. w=0; min claimed F/w=198419/500000
+q=10: global optimizer bracket, 9 small n, 9 rational boxes incl. w=0; min claimed F/w=327157/250000
+q=11: global optimizer bracket, 10 small n, 10 rational boxes incl. w=0; min claimed F/w=2016881/500000
+q=12: global optimizer bracket, 11 small n, 10 rational boxes incl. w=0; min claimed F/w=1397229/500000
+q=13: global optimizer bracket, 12 small n, 10 rational boxes incl. w=0; min claimed F/w=62679/100000
+q=14: global optimizer bracket, 13 small n, 11 rational boxes incl. w=0; min claimed F/w=5876507/1000000
+q=15: global optimizer bracket, 14 small n, 11 rational boxes incl. w=0; min claimed F/w=30701/6250
+q=16: global optimizer bracket, 15 small n, 11 rational boxes incl. w=0; min claimed F/w=3642983/1000000
+q=17: global optimizer bracket, 16 small n, 11 rational boxes incl. w=0; min claimed F/w=1672269/1000000
+q=18: global optimizer bracket, 17 small n, 12 rational boxes incl. w=0; min claimed F/w=8888321/1000000
+q=19: global optimizer bracket, 18 small n, 12 rational boxes incl. w=0; min claimed F/w=8421057/1000000
+q=20: global optimizer bracket, 19 small n, 12 rational boxes incl. w=0; min claimed F/w=1580929/200000
+PASS: 1092 targeted and seeded malicious certificates rejected
+PASS: all A59 certificates, numerical proof constants, and corruption controls (28.847s)

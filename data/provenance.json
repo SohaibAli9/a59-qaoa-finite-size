@@ -1,0 +1,20 @@
+{
+  "primary_source": {
+    "citation": "M. Khan, S. Boulebnane, J. Larson and R. Shaydulin, Finite-size corrections to the quantum approximate optimization algorithm on arbitrary order spin glasses, arXiv:2612.19258v1 (11 December 2026)",
+    "abstract_url": "https://arxiv.org/abs/2612.19258v1",
+    "equations_used": ["(1)", "(2)", "(5)", "(56)", "(57)", "Supplement S4"]
+  },
+  "snapshots": [
+    {
+      "description": "arXiv HTML rendering of the source, read in full",
+      "url": "https://arxiv.org/html/2612.19258v1",
+      "sha256": "54a80529d1360df22d72924b168a518742f530447cabb9b1009a15184ba979ef"
+    },
+    {
+      "description": "plain-text extraction of the same HTML snapshot, used for equation lookups",
+      "url": "https://arxiv.org/html/2612.19258v1",
+      "sha256": "3e860a02cd21bc8eae6e604e93b6afae0564a9132b45c569296317892cc31f38"
+    }
+  ],
+  "note": "Snapshots are identified by SHA-256 only and are not redistributed. No checker reads them; replay needs no network or source access. An earlier unpublished scouting script that cross-checked the conventions is not part of this release and is not a proof input."
+}

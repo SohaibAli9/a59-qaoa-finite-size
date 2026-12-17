@@ -1,0 +1,482 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Img}{\operatorname{Im}}
+\newcommand{\Rea}{\operatorname{Re}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\file}[1]{\nolinkurl{#1}}
+
+\title{Depth-one QAOA on pure spin glasses:\\ certified finite-size bounds for $q=3,\dots,20$\\ and a polynomial tail for every $q\ge 3$}
+\author{Sohaib Ali\\ \small Independent researcher}
+\date{17 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For the pure $q$-spin Gaussian spin glass with ordered-tuple normalization $(q n^{q-1})^{-1/2}$, Khan, Boulebnane, Larson and Shaydulin conjectured that the disorder-averaged depth-one QAOA energy density $\nu_{q,n}$ at the thermodynamically optimal angles never exceeds its infinite-size limit $V_q$.
+We prove the strict inequality $\nu_{q,n}<V_q$ for every $q\in\{3,\dots,20\}$, every integer $n\ge1$ and every global maximizer of $V_q$, by a computer-assisted proof in exact rational interval arithmetic checked by a standard-library Python verifier.
+For every integer $q\ge3$ we prove that the global maximizer is unique up to explicit symmetries, that the first finite-size correction is strictly negative, and that $\nu_{q,n}<V_q$ whenever $n\ge 622080\,q^3$.
+The cases $q\ge21$ with $n<622080\,q^3$, and every depth $p\ge2$, remain open. This is partial progress on the conjecture, not a full resolution.
+\end{abstract}
+
+\section{Statement and normalization}\label{sec:statement}
+
+For integers $q\ge2$ and $n\ge1$, let
+\[
+ C_n(\sigma)=\frac1{\sqrt{q n^{q-1}}}\sum_{I\in[n]^q}J_I\prod_{i\in I}\sigma_i,
+ \qquad J_I\overset{\mathrm{iid}}{\sim}N(0,1).
+\]
+The sum runs over all ordered $q$-tuples, including tuples with repeated sites; each ordered tuple carries its own independent coefficient. Let $B=\sum_iX_i$, let $|\psi\rangle=e^{-i\beta B}e^{-i\gamma C_n}|{+}\rangle^{\otimes n}$, and let
+\[
+ \nu_{q,n}(\gamma,\beta)=\frac1n\,\E_J\,\langle\psi|C_n|\psi\rangle
+\]
+be the disorder-averaged energy per spin. Larger values are better. Angles range over all of $\R$. Define
+\[
+ V_q(\gamma,\beta)=-\frac{2\gamma}{q}\Img\bigl[\cos(2\beta)-i e^{-2\gamma^2}\sin(2\beta)\bigr]^q .
+\]
+By Corollary~\ref{cor:formula} below, $V_q$ is the $n\to\infty$ limit of $\nu_{q,n}$, so $V_q=\nu_1$ in the notation of~\cite{KBLS}.
+
+\begin{theorem}[all finite sizes at eighteen spin orders]\label{thm:main}
+For every $q\in\{3,\dots,20\}$, every integer $n\ge1$, and every global maximizer $(\gamma,\beta)$ of $V_q$ over $\R^2$,
+\[
+ \nu_{q,n}(\gamma,\beta)<V_q(\gamma,\beta).
+\]
+\end{theorem}
+
+\begin{theorem}[optimizer and polynomial tail for every spin order]\label{thm:tail}
+For every integer $q\ge3$, $V_q$ has a unique positive principal maximizer, whose symmetry equivalents are listed exactly in Section~\ref{sec:optimizer}. At this maximizer the first finite-size correction $c_1$ in $\nu_{q,n}=V_q+c_1/n+O(n^{-2})$ is strictly negative. Moreover, for every integer $n\ge N'(q)=622080\,q^3$ and every global maximizer,
+\[
+ \nu_{q,n}(\gamma,\beta)<V_q(\gamma,\beta).
+\]
+\end{theorem}
+
+No all-$n$ result is claimed for $q\ge21$, and no result is claimed for depth $p\ge2$. Section~\ref{sec:exptail} keeps an earlier, exponentially large threshold for comparison only.
+
+For $q=2$ the known exact factor~\cite{KBLS} is recovered independently (Section~\ref{sec:formula}):
+\[
+ \nu_{2,n}=V_2\,(1-1/n)\,e^{2\gamma^2/n}.
+\]
+
+\section{Derivation of the finite-size formula}\label{sec:formula}
+
+Write $w=1/n$, $c=\cos(2\beta)$, $s=\sin(2\beta)$, $C=\cos\beta$, $S=\sin\beta$. For an ordered tuple $I\in[n]^r$ let $O(I)\subseteq[n]$ be its odd support, the set of sites that occur an odd number of times in $I$. Products of spins over a tuple reduce modulo two to products over the odd support: $\prod_{i\in I}\sigma_i=\prod_{i\in O(I)}\sigma_i$.
+
+\begin{lemma}[ordered-tuple occupancy recurrence]\label{lem:occupancy}
+Let $I$ be uniform on $[n]^r$ and let $P_{r,j}(1/n)=\Pr[|O(I)|=j]$. Then $P_{0,j}=\mathbf 1_{j=0}$ and, for $r\ge0$,
+\begin{equation}\label{eq:recurrence}
+ P_{r+1,j}=\bigl(1-(j-1)w\bigr)P_{r,j-1}+(j+1)w\,P_{r,j+1},
+\end{equation}
+with the conventions $P_{r,-1}=P_{r,r+1}=0$. Consequently $P_{r,j}=0$ unless $j\equiv r\pmod 2$ and $j\le\min(n,r)$, and $\sum_jP_{r,j}=1$.
+\end{lemma}
+
+\begin{proof}
+A uniform $(r+1)$-tuple is a uniform $r$-tuple $I$ followed by an independent uniform site $i\in[n]$. Appending $i$ changes the parity of the occupancy of bin $i$ and of no other bin, so $|O(I,i)|=|O(I)|+1$ if $i\notin O(I)$ and $|O(I,i)|=|O(I)|-1$ if $i\in O(I)$. Hence the event $|O(I,i)|=j$ is the disjoint union of the events $\{|O(I)|=j-1,\ i\notin O(I)\}$ and $\{|O(I)|=j+1,\ i\in O(I)\}$. Conditioning on $I$, the first has probability $P_{r,j-1}\,(n-j+1)/n$ and the second $P_{r,j+1}\,(j+1)/n$. This is~\eqref{eq:recurrence}. No independence between bins is assumed: only the exact count of choices of the appended site enters.
+The parity claim follows by induction since each step changes $j$ by $\pm1$. The bound $j\le r$ is immediate, and $j\le n$ follows because the coefficient $n-j+1$ of the first term vanishes at $j=n+1$. Summing~\eqref{eq:recurrence} over $j$ gives $\sum_jP_{r+1,j}=\sum_iP_{r,i}\bigl[(1-iw)+iw\bigr]=\sum_iP_{r,i}$.
+\end{proof}
+
+The recurrence defines $P_{q,j}(w)$ as a polynomial in $w$ for all complex $w$, and these polynomials coincide with the probabilities at $w=1/n$. The covariance of the Gaussian process $C_n$ is
+\[
+ K(x,y)=\E[C_n(x)C_n(y)]=\frac{n}{q}\Bigl(\frac1n\sum_ix_iy_i\Bigr)^q
+ =\frac nq\,\E_{I}\Bigl[\prod_{i\in O(I)}x_iy_i\Bigr],
+\]
+where $I$ is uniform on $[n]^q$.
+
+\begin{lemma}[Gaussian disorder average; {\cite[eqs.~(56) and~(57)]{KBLS}} at $p=1$]\label{lem:gaussian}
+Let $U=e^{-i\beta B}$ and let $z=(1,\dots,1)$. Then
+\begin{equation}\label{eq:config}
+ \nu_{q,n}=\frac1n\sum_{x,y\in\{\pm1\}^n}U_{zx}\overline{U_{zy}}\;i\gamma\bigl[K(z,y)-K(z,x)\bigr]\,e^{-\gamma^2(n/q-K(x,y))}.
+\end{equation}
+\end{lemma}
+
+This is the depth-one case of equations (56) and (57) of~\cite{KBLS} with $\xi(x)=x^q/q$, that is $\varsigma_q^2=1/q$. We include the short proof so that the normalization, including repeated sites, can be checked directly.
+
+\begin{proof}
+Since $C_n$ is diagonal in the computational basis and $|{+}\rangle^{\otimes n}=2^{-n/2}\sum_x|x\rangle$,
+\[
+ \langle\psi|C_n|\psi\rangle=2^{-n}\sum_{z'}\sum_{x,y}U_{z'x}\overline{U_{z'y}}\,C_n(z')\,e^{-i\gamma(C_n(x)-C_n(y))}.
+\]
+For jointly centered Gaussian variables $(Z,L)$ one has $\E[Ze^{iL}]=i\Cov(Z,L)\,e^{-\Var(L)/2}$. Apply it with $Z=C_n(z')$ and $L=-\gamma(C_n(x)-C_n(y))$: then $\Cov(Z,L)=\gamma[K(z',y)-K(z',x)]$ and $\Var(L)=\gamma^2[K(x,x)+K(y,y)-2K(x,y)]=2\gamma^2[n/q-K(x,y)]$.
+Finally, the single-site matrix elements of $e^{-i\beta X}$ are $\cos\beta$ on the diagonal and $-i\sin\beta$ off it, so they depend only on whether the two signs agree. Flipping site $i$ simultaneously in $z',x,y$ therefore preserves every matrix element $U_{z'x}$, $U_{z'y}$ and every overlap $\sum_ix_iy_i$, $\sum_iz'_ix_i$, $\sum_iz'_iy_i$. All $2^n$ outputs $z'$ contribute equally, which cancels $2^{-n}$, and we may take $z'=z$.
+\end{proof}
+
+\begin{proposition}[closed form]\label{prop:formula}
+Let
+\[
+ E_d(w)=\exp\Bigl[-\frac{\gamma^2}{qw}\bigl(1-(1-2dw)^q\bigr)\Bigr],\qquad
+ M_j(w)=\sum_{d=0}^j\binom jd c^{j-d}(-is)^dE_d(w).
+\]
+Then, for every $n\ge1$,
+\begin{equation}\label{eq:closed}
+ \nu_{q,n}=-\frac{2\gamma}{q}\Img\sum_{j}P_{q,j}(1/n)\,M_j(1/n)
+ =\frac{2\gamma}{q}\sum_{j}P_{q,j}(1/n)\sum_{\substack{d\le j\\ d\text{ odd}}}(-1)^{\frac{d-1}2}\binom jd c^{j-d}s^dE_d(1/n).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Put $v_i=x_iy_i$ and sum over $(x,v)$ instead of $(x,y)$. For $z_i=+1$ the single-site weight $U_{+x}\overline{U_{+,xv}}$ equals $C^2$ ($x=+1$) and $S^2$ ($x=-1$) when $v=+1$, and $iCS$ ($x=+1$) and $-iCS$ ($x=-1$) when $v=-1$. Summed over $x$ these weights give $1$ for $v=+1$ and $0$ for $v=-1$; after multiplication by $x$ they give $C^2-S^2=c$ for $v=+1$ and $2iCS=is$ for $v=-1$.
+
+Let $N=\{i:v_i=-1\}$ and $d=|N|$. Then $K(x,y)=(n/q)(1-2d/n)^q$ depends on $v$ only through $d$, so the last factor of~\eqref{eq:config} equals $E_d(1/n)$. Expand $K(z,x)=(n/q)\E_I\prod_{i\in O(I)}x_i$. For a fixed tuple with odd support $O$, $|O|=j$, the sum over $x$ factorizes over sites: a site outside $O$ contributes the plain weight sum ($1$ or $0$), and a site in $O$ contributes the $x$-weighted sum ($c$ or $is$). The product is nonzero only if $N\subseteq O$, and then equals $c^{j-d}(is)^d$. The same computation for $K(z,y)=(n/q)\E_I\prod_{i\in O(I)}x_iv_i$ gives the extra factor $\prod_{i\in O}v_i=(-1)^d$. There are $\binom jd$ subsets $N\subseteq O$ of size $d$, and $\Pr[|O(I)|=j]=P_{q,j}(1/n)$ by Lemma~\ref{lem:occupancy}. Hence
+\[
+ \nu_{q,n}=\frac1n\cdot\frac nq\sum_jP_{q,j}\sum_{d=0}^j\binom jd\,i\gamma\bigl[(-1)^d-1\bigr]c^{j-d}(is)^dE_d .
+\]
+The factor $(-1)^d-1$ vanishes for even $d$ and equals $-2$ for odd $d$, where $i\gamma(-2)(is)^d=2\gamma(-1)^{(d-1)/2}s^d$ is real. This is the right-hand form of~\eqref{eq:closed}. For odd $d$, $\Img[(-is)^d]=-(-1)^{(d-1)/2}s^d$, and even $d$ give real terms, which yields the left-hand form.
+\end{proof}
+
+\begin{corollary}\label{cor:formula}
+The exponent $(1-(1-2dw)^q)/w$ is a polynomial in $w$, so each $E_d$ and the odd-$d$ expression in~\eqref{eq:closed} extend to entire functions of $w\in\mathbb C$, with $E_d(0)=e^{-2\gamma^2d}$. Since $P_{q,j}(0)=\delta_{j,q}$, the value of this extension at $w=0$ is $V_q$. Positivity of $P_{q,j}$ is used only at physical points $w=1/n$, and impossible terms $j>n$ vanish there and are omitted by the checkers before any exponential is evaluated.
+\end{corollary}
+
+\begin{remark}[$q=2$]
+Here $P_{2,2}=1-w$, $P_{2,0}=w$, only $d=1$ contributes, and $E_1(w)=e^{-2\gamma^2}e^{2\gamma^2w}$. This proves the factor in Section~\ref{sec:statement}. At the known optimum $\gamma=1/2$ the factor is $(1-w)e^{w/2}<1$ for $0<w<1$, since $\log(1-w)+w/2<0$, and it is $0$ at $w=1$.
+\end{remark}
+
+\section{Global thermodynamic maximization, including all branches}\label{sec:optimizer}
+
+Let $t=4\gamma^2>0$, $a=e^{-t/2}$, $z=a^2=e^{-t}$ and $x=2\beta$. First maximize the absolute imaginary part at fixed $|\gamma|$. Reflections and shifts of $x$ reduce to $c,s\ge0$. Set $\theta=\arctan(a\tan x)\in[0,\pi/2]$. Then
+\[
+ |c-ias|=r(\theta)=\frac{a}{\sqrt{a^2\cos^2\theta+\sin^2\theta}},\qquad
+ \bigl|\Img(c-ias)^q\bigr|=r(\theta)^q\,|\sin(q\theta)|.
+\]
+For $0<a<1$, $r$ strictly decreases on $(0,\pi/2)$. For any $\theta>\pi/(2q)$, the point $\eta=\arcsin(|\sin q\theta|)/q\in[0,\pi/(2q)]$ has the same sine factor and a strictly larger radius whenever the objective is nonzero. Thus every absolute global maximizer lies in the first half-lobe $0<\theta\le\pi/(2q)$. Differentiation there gives exactly
+\begin{equation}\label{eq:stat}
+ \tan\theta\,\tan\bigl((q-1)\theta\bigr)=a^2 .
+\end{equation}
+The left side strictly increases from $0$ to $1$ on $[0,\pi/(2q)]$. More explicitly, with $T=\tan\theta$ and $U=\tan((q-1)\theta)$, the $\theta$-derivative of $\log(r^q\sin q\theta)$ is
+\[
+ \frac{q(1+T^2)(a^2-TU)}{(T+U)(a^2+T^2)} .
+\]
+Its denominator is positive, and its numerator changes from positive to negative; at the right endpoint $TU=1>a^2$. Hence~\eqref{eq:stat} has exactly one solution for each $t>0$, in the interior, and it is the unique fixed-$t$ maximum in the reduced quadrant. There are no omitted higher lobes or boundary maxima.
+
+Put $k=q-1$, $h=\tan x$ and $H_k(v)=\tan(k\arctan v)/v$. Equation~\eqref{eq:stat} is equivalent to $h^2H_k(ah)=1$. The function $H_k$ is strictly increasing on $0<v<\tan(\pi/(2k))$, because the logarithmic derivative of $\tan(k\theta)/\tan\theta$ is
+\[
+ \frac{2k}{\sin(2k\theta)}-\frac{2}{\sin(2\theta)}>0 ,
+\]
+by strict concavity of $\sin$ on $[0,\pi]$, which gives $\sin(ky)<k\sin y$ for $0<y<\pi/k$ and $k>1$. Therefore as $t$ increases and $a$ decreases, $h$ and hence $u(t)=\sin^2x$ strictly increase. The limits are $\sin^2(\pi/(2q))$ as $t\to0$ and $1/q$ as $t\to\infty$.
+
+The derivative of the left side of~\eqref{eq:stat} in $\theta$ is strictly positive, so by the implicit function theorem the root is a smooth function of $t>0$. The chain rule, with the angular derivative zero at the root, gives the envelope derivative
+\begin{equation}\label{eq:envelope}
+ \frac{d}{dt}\log\Bigl[\frac{\sqrt t}{q}\bigl(-\Img(c-ias)^q\bigr)\Bigr]=\frac{1-qt\,u(t)}{2t}.
+\end{equation}
+To verify it, write $(c-ias)^{q-1}=R+iI$. Stationarity in $x$ gives $I=-acR/s$, so $-\Img(c-ias)^q=aR/s$. Partial differentiation in $t$ gives $-qasR/2$, whose ratio to the preceding expression is $-qu/2$; adding $1/(2t)$ from $\sqrt t$ proves~\eqref{eq:envelope}.
+
+The product $qtu(t)$ increases strictly and continuously from $0$ to $\infty$, so it equals $1$ at exactly one $t=t_q$. The envelope increases before this root and decreases after it. At $t=0$ the objective is zero, and as $t\to\infty$ it tends to zero, because $|\Img(c-ias)^q|\le qa$ and $\sqrt t\,a\to0$. Moreover $u(t)<1/q$ for every finite $t$, so $qtu(t)<t$, and the root satisfies $t_q>1$. This proves global existence and uniqueness in the reduced quadrant, with
+\[
+ t_q>1,\quad u_q=\frac1{qt_q},\quad \gamma_q=\frac{\sqrt{t_q}}2,\quad \alpha_q=\arcsin\sqrt{u_q},\quad \beta_q=\frac{\alpha_q}2 .
+\]
+The complete global maximizing set is as follows, with $\epsilon\in\{\pm1\}$ and $m\in\Z$:
+\begin{itemize}
+ \item $q$ odd: $\gamma=\epsilon\gamma_q$ and $2\beta=\epsilon\alpha_q+2m\pi$ or $2\beta=\pi-\epsilon\alpha_q+2m\pi$;
+ \item $q$ even: $\gamma=\epsilon\gamma_q$ and $2\beta=\epsilon\alpha_q+m\pi$.
+\end{itemize}
+These transformations also preserve the finite-$n$ energy~\eqref{eq:closed}, because every occupied $j$ has the parity of $q$ and every contributing $d$ is odd. It therefore suffices to certify the positive principal pair.
+
+\subsection{\texorpdfstring{Explicit $q=3$ optimizer}{Explicit q=3 optimizer}}
+
+For $\gamma>0$, $V_3=\frac{2\gamma}{3}\bigl[3as-(3a+a^3)s^3\bigr]$. The positive interior maximum over $s$ has $s^2=1/(3+a^2)$ and bracket value $2a/\sqrt{3+a^2}$. The possible positive value on the negative-$s$ boundary is $a^3$, strictly smaller because $z^2(3+z)<4$ for $0<z<1$. The remaining boundaries are zero or negative, or reflections of these. Maximizing the interior envelope $\sqrt t\,e^{-t/2}/\sqrt{3+e^{-t}}$ gives
+\[
+ t=1+\tfrac13e^{-t},\qquad t_3=1+W_0\bigl(1/(3e)\bigr),\qquad \gamma_3=\tfrac12\sqrt{t_3},\qquad \beta_3=\tfrac12\arcsin\bigl(3+e^{-t_3}\bigr)^{-1/2}.
+\]
+The function $3(t-1)-e^{-t}$ has strictly positive derivative and changes sign between $1$ and $3/2$, so it has exactly one root; the Lambert argument is positive, so there is exactly one real branch value.
+
+\subsection{\texorpdfstring{Algebraic characterization for general $q$}{Algebraic characterization for general q}}
+
+For $q=4$ the reduced angular polynomial is $4[1-(1+z)u]$, with positive prefactor $a\sqrt{u(1-u)}$. Its derivative vanishes when $1-(5+3z)u+4(1+z)u^2=0$, and substituting $u=1/(4t)$ gives
+\begin{equation}\label{eq:q4}
+ e^{-t}=\frac{(4t-1)(t-1)}{3t-1}.
+\end{equation}
+On $t>1$ the right side strictly increases, with derivative $(12t^2-8t+2)/(3t-1)^2>0$, while the left side decreases.
+
+For any integer $q\ge5$ set $r=\lfloor(q-1)/2\rfloor$ and
+\[
+ H_q(u,z)=\sum_{k=0}^r(-1)^k\binom q{2k+1}(1-u)^{r-k}(uz)^k .
+\]
+The fixed-$t$ objective has positive prefactor $a\sqrt u$ for odd $q$ and $a\sqrt{u(1-u)}$ for even $q$. Define
+\[
+ D_q=H_q+2u\,\partial_uH_q\ \ (q\text{ odd}),\qquad
+ D_q=(1-2u)H_q+2u(1-u)\,\partial_uH_q\ \ (q\text{ even}).
+\]
+The checked root function is $D_q(1/(qt),e^{-t})$. Exact opposite endpoint signs give a root. Throughout each supplied bracket the checker proves $H_q>0$ and
+\begin{equation}\label{eq:lobe}
+ 4q^2zu<9(1-u).
+\end{equation}
+Since $\tan^2\theta=zu/(1-u)$, this sufficient test gives $\theta<\tan\theta<3/(2q)<\pi/(2q)$ for every $q\ge3$ (necessity is not claimed). The root is therefore the unique first-half-lobe stationary point, which the argument above identifies as the unique global optimizer. Checking a stationary root without~\eqref{eq:lobe} would not suffice.
+
+\section{\texorpdfstring{All-$n$ finite-size certificates}{All-n finite-size certificates}}\label{sec:certificates}
+
+All arithmetic described here is exact rational interval arithmetic with explicit outward rounding to multiples of $2^{-320}$. No binary floating point and no third-party library is used in the proof verifier. Optimizer $t$ brackets have width at most $19\cdot2^{-195}<10^{-55}$. Each certificate also contains rational $\gamma$ and $\beta$ boxes narrower than $10^{-55}$. These boxes locate the optimizer for the reader; every energy inequality depends only on $t$, so their widths do not enter. The $\gamma$ endpoints are checked by squaring against $t/4$, and the $\beta$ endpoints with rational sine Taylor enclosures against $u=1/(qt)$, using monotonicity of $\sin^2(2\beta)$ on $0<\beta<1/2$. Transcendental functions are enclosed by Taylor polynomials with the geometric tail bound of Section~\ref{sec:arith}.
+
+\subsection{\texorpdfstring{$q=3$}{q=3}}
+At $t=t_3$ use $z=3(t-1)$ and $u=1/(3t)$, which eliminates $e^{-t}$ exactly. Set
+\[
+ P=1-3w+2w^2,\quad A=3w-2w^2+3(1-u)P,\quad f_1=t\bigl(w-\tfrac23w^2\bigr),\quad f_3=t(9w-18w^2).
+\]
+Then $V_3-\nu_{3,n}=\frac{2\gamma sa}{3}F_3(w)$, where $F_3(w)=2-A(w)e^{f_1(w)}+uzP(w)e^{f_3(w)}$. At $n=1$ and $n=2$ both expressions reduce to $F_3=2-e^{t/3}$, and the checker gives the exact lower bound $552329/1000000$. For $n\ge3$ we certify $F_3(w)/w$ on $[0,1/3]$, using its continuous value at zero.
+
+\subsection{\texorpdfstring{$q=4$}{q=4}}
+Set $z=(4t-1)(t-1)/(3t-1)$, $u=1/(4t)$ and
+\[
+ P=1-6w+11w^2-6w^3,\quad A=3w-7w^2+4w^3+(1-u)P,
+\]
+\[
+ f_1=t\bigl(\tfrac32w-2w^2+w^3\bigr),\quad f_3=t\bigl(\tfrac{27}2w-54w^2+81w^3\bigr).
+\]
+Then $V_4-\nu_{4,n}=2\gamma acs\,F_4(w)$ with $F_4(w)=1-(1+z)u-A(w)e^{f_1(w)}+uzP(w)e^{f_3(w)}$. The checker handles $n=1,2,3$ directly and certifies $F_4(w)/w$ on $[0,1/4]$.
+
+For $q=3,4$ write $X=f_1/w$, $Y=f_3/w$ and $\phi(v)=(e^v-1)/v$, $\phi(0)=1$. The identity used before any interval evaluation is
+\begin{equation}\label{eq:quot34}
+ \frac{F_q(w)}{w}=-\frac{A(w)-A(0)}{w}+uz\frac{P(w)-1}{w}-A(w)X(w)\phi\bigl(wX(w)\bigr)+uzP(w)Y(w)\phi\bigl(wY(w)\bigr).
+\end{equation}
+The first two quotients are polynomials, implemented by deleting constant coefficients. The exact zero at $w=0$ is thus removed algebraically, with no division by an interval containing zero and no uncovered gap near $w=0$.
+
+\subsection{\texorpdfstring{$q=5,\dots,20$}{q=5,...,20}}
+The general implementation derives $P_{q,j}$ from Lemma~\ref{lem:occupancy}. Factor $2\gamma as/q$ from the energy for odd $q$, and $2\gamma asc/q$ for even $q$. The remaining expression is
+\[
+ G_q(w)=\sum_{d\text{ odd}}B_d(w)e^{f_d(w)},\qquad
+ B_d(w)=(-1)^{\frac{d-1}2}(uz)^{\frac{d-1}2}\sum_{\substack{d\le j\le q\\ j\equiv q\ (2)}}P_{q,j}(w)\binom jd(1-u)^{\lfloor(j-d)/2\rfloor},
+\]
+\[
+ f_d(w)=\frac{t}{4q}\sum_{k=2}^q(-1)^k\binom qk(2d)^kw^{k-1}.
+\]
+Here $G_q(0)=H_q(u,z)$. With $F_q=G_q(0)-G_q(w)$, the continuous quotient is exactly
+\begin{equation}\label{eq:quotgen}
+ \frac{F_q(w)}{w}=-\sum_{d\text{ odd}}\Bigl[\frac{B_d(w)-B_d(0)}{w}+B_d(w)\frac{f_d(w)}{w}\phi\bigl(f_d(w)\bigr)\Bigr].
+\end{equation}
+Direct rational interval evaluations cover the integers $1\le n<q$; the direct evaluator omits $j>n$ before exponentiation. Formula~\eqref{eq:quotgen} covers the whole real interval $[0,1/q]$. For each polynomial $p(w)=\sum_jp_jw^j$ and box $w=m+y$, $|y|\le h$, the evaluator translates coefficients exactly: the coefficient of $y^k$ is $\sum_{j\ge k}\binom jkp_jm^{j-k}$. Each coefficient interval is enclosed, odd powers use $[-h^k,h^k]$, and positive even powers use $[0,h^k]$. This centered form removes the large overestimates from alternating power-basis coefficients. All prefactors removed above are strictly positive.
+
+\subsection{Certificate sizes and margins}
+The two JSON certificates \file{data/certificate.json} ($q=3,4$) and \file{data/higher_certificate.json} ($q=5,\dots,20$) give every optimizer endpoint, every small-$n$ lower bound, and every interval endpoint with a positive lower bound for $F_q/w$. The verifier recomputes every bound and checks contiguous coverage from $0$ to exactly $1/q$.
+
+\begin{center}
+\begin{tabular}{rrrl}
+\toprule
+$q$ & small $n$ checked & boxes on $[0,1/q]$ & minimum certified $F_q/w$\\
+\midrule
+3 & 1, 2 & 2 & 198339/500000\\
+4 & 1 to 3 & 4 & 84487/1000000\\
+5 & 1 to 4 & 4 & 58811/1000000\\
+6 & 1 to 5 & 6 & 23959/31250\\
+7 & 1 to 6 & 6 & 36439/1000000\\
+8 & 1 to 7 & 7 & 511749/500000\\
+9 & 1 to 8 & 8 & 198419/500000\\
+10 & 1 to 9 & 9 & 327157/250000\\
+11 & 1 to 10 & 10 & 2016881/500000\\
+12 & 1 to 11 & 10 & 1397229/500000\\
+13 & 1 to 12 & 10 & 62679/100000\\
+14 & 1 to 13 & 11 & 5876507/1000000\\
+15 & 1 to 14 & 11 & 30701/6250\\
+16 & 1 to 15 & 11 & 3642983/1000000\\
+17 & 1 to 16 & 11 & 1672269/1000000\\
+18 & 1 to 17 & 12 & 8888321/1000000\\
+19 & 1 to 18 & 12 & 8421057/1000000\\
+20 & 1 to 19 & 12 & 1580929/200000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The $F_q$ are normalized differently for different $q$, as specified above. Each row proves strict positivity of $V_q-\nu_{q,n}$ for every $n\ge q$ through the covered range, and the small sizes cover $n<q$; together they prove Theorem~\ref{thm:main}. Positivity of the quotient at $w=0$ concerns the continuous quotient, not the energy gap, which vanishes at $w=0$.
+
+\section{Arithmetic, replay checks and negative controls}\label{sec:arith}
+
+Let $|x|\le M<N+2$. The entire function $\phi$ satisfies
+\[
+ \phi(x)=\sum_{k=0}^{N-1}\frac{x^k}{(k+1)!}+R_N(x),\qquad |R_N(x)|\le\frac{M^N}{(N+1)!}\cdot\frac{1}{1-M/(N+2)},
+\]
+since successive absolute tail terms have ratio at most $M/(N+2)$. The verifier evaluates the polynomial in Horner form with rational intervals and adds the symmetric remainder. For exponentials, each endpoint is reduced exactly to $y=x/2^k$ with $|y|\le1/2$, $e^y=1+y\phi(y)$ is enclosed with $N=100$, and the result is squared $k$ times with outward rounding at every step; monotonicity gives interval enclosures from the two endpoints. For $\phi$, the identity $\phi(2y)=\phi(y)(1+e^y)/2$ propagates the reduced value without division at zero, and $\phi$ is increasing by $\phi(x)=\int_0^1e^{sx}\,ds$. At 320 bits the absolute widths are below $10^{-60}$ for $|x|\le50$; this is checked against a separate 500-term exact rational exponential series. Every elementary operation rounds its lower endpoint down and its upper endpoint up on a common dyadic grid, using exact Python integers and fractions.
+
+\paragraph{Independent replay of Section~\ref{sec:formula}.} The script \file{checks/replay.py} implements the configuration sum~\eqref{eq:config} by brute force over all $4^n$ pairs $(x,y)$, independently of Proposition~\ref{prop:formula}, with rational sine and cosine Taylor enclosures (50 terms and an explicit geometric remainder) at $\beta=31/100$, $\gamma=47/100$. It compares the result with~\eqref{eq:closed} for every $q\in\{2,\dots,12\}$ and every $n\in\{2,3,4,5\}$, that is 44 pairs $(q,n)$, and requires each difference to be enclosed in $(-10^{-65},10^{-65})$ and the imaginary part of the brute-force sum to contain zero. It checks the occupancy law of Lemma~\ref{lem:occupancy} at the same 44 sizes by multinomial counting over occupancy vectors, and at the 33 of them with $n^q\le10^5$ by enumerating every ordered tuple, repeated sites included. Six further interval comparisons check the $q=2$ factor. These comparisons corroborate, and do not replace, the proofs in Section~\ref{sec:formula}.
+
+\paragraph{Negative controls.} The verifier overclaims every small-size and interval bound by $10^{-40}$ above the recomputed lower endpoint, deletes every row in turn, shifts each optimizer and angle bracket in both directions, breaks each coverage endpoint, changes each $q$ label, and adds 240 seeded random overclaims. All 1092 corrupted certificates must be rejected. Python's optimized mode (\texttt{-O}), which would strip assertions, is refused. Caches are keyed by immutable rational inputs, so no claimed value is ever trusted without recomputation.
+
+This is a computer-assisted proof with an inspectable standard-library verifier. It is not a Lean formalization: the analytic arguments are written proofs, and only the numerical obligations are machine-checked.
+
+\section{\texorpdfstring{Uniform results for every $q\ge3$}{Uniform results for every q>=3}}\label{sec:uniform}
+
+Write $\nu(w)=V_q+c_1w+O(w^2)$ for the entire extension of Corollary~\ref{cor:formula} at the global optimizer, $u=1/(qt)$, $z=e^{-t}$ and $D=1-u+zu>0$. Differentiating~\eqref{eq:closed} at $w=0$ gives
+\begin{equation}\label{eq:c1}
+ \frac{c_1}{V_q}=\frac{q-1}{2D}\bigl[1-(q+1)u-(q-1)z(1-u)\bigr].
+\end{equation}
+Indeed, set $Z=c-ias$ and $v=-ias$. To first order $P_{q,q}=1-\binom q2w$, $P_{q,q-2}=\binom q2w$, and all other $P_{q,j}=O(w^2)$. Also $E_d(w)=a^d[1+\frac t2(q-1)d^2w+O(w^2)]$. The derivative at $0$ of the complex sum before taking the imaginary part is therefore
+\[
+ \binom q2Z^{q-2}\bigl[1-Z^2+tvZ+t(q-1)v^2\bigr].
+\]
+The stationarity relation of Section~\ref{sec:optimizer} gives
+\[
+ \frac{\Img Z^{q-2}}{\Img Z^q}=\frac{1-2u}{D},\qquad
+ \frac{\Img(vZ^{q-1})}{\Img Z^q}=u,\qquad
+ \frac{\Img(v^2Z^{q-2})}{\Img Z^q}=-\frac{zu(1-2u)}{D}.
+\]
+To verify these, write $W=Z^{q-1}=R+iI$. Stationarity gives $I=-acR/s$ and $\Img(ZW)=-aR/s$, so $\Img(vW)/\Img(ZW)=s^2=u$. Also $Z^{q-2}=W\bar Z/D$, whose imaginary part is $(cI+asR)/D=(-aR/s)(1-2u)/D$. Finally $v^2=-zu$ is real, which gives the third ratio from the first. Substituting $tu=1/q$ yields~\eqref{eq:c1}.
+
+To prove its sign, put $k=q-1$, $A=\tan\theta$ and $B=\tan(k\theta)$. The stationarity equation gives $z=AB$ and $u=A/(A+B)$, so the square bracket in~\eqref{eq:c1} equals $(B-(k+1)A-kAB^2)/(A+B)$. Since $0<k\theta<\pi/2$,
+\[
+ B=\int_0^{k\theta}\sec^2v\,dv<k\theta\sec^2(k\theta)<kA(1+B^2).
+\]
+The bracket is therefore strictly less than $-A/(A+B)=-u$, and
+\[
+ \frac{c_1}{V_q}<-\frac{(q-1)u}{2D}<0 .
+\]
+Because the extension is entire with this strictly negative first derivative, for each $q$ there is $\epsilon_q>0$ with $\nu(w)<V_q$ for $0<w<\epsilon_q$. This proves the first two claims of Theorem~\ref{thm:tail}, without a scan and without assuming global optimality of any particular numerical schedule.
+
+\subsection{An exponential threshold (for comparison only)}\label{sec:exptail}
+
+An explicit uniform threshold follows from crude bounds. Let $M_q=3\cdot2^q3^{2q^2}$ and $N(q)=72M_qq^6=216\,q^6\,2^q\,3^{2q^2}$.
+First, $t_q<q$, because $u(t)>\sin^2(\pi/(2q))>1/q^2$ gives $qtu(t)>1$ at $t=q$. Next, $V_q>1/(6q)$: evaluate the objective at $t=1$ and $x=1/q$. Then $a=e^{-1/2}>1/2$, $v=a\tan x\in(1/(2q),1)$ and $\theta=\arctan v>v/2>1/(4q)$, while $\theta<x$. So $\sin(q\theta)>\sin(1/4)>1/5$, and $r\ge\cos x\ge1-x^2/2$ gives $r^q\ge1-1/(2q)\ge5/6$. The test objective $r^q\sin(q\theta)/q$ thus exceeds $1/(6q)$.
+Since $D\le1$ and $u>1/q^2$, formula~\eqref{eq:c1} gives $|c_1|>V_q(q-1)u/(2D)>(q-1)/(12q^3)\ge1/(18q^2)$.
+On the disk $|w|\le R=1/q^2$, use the odd-$d$ form of~\eqref{eq:closed}. The bound of Lemma~\ref{lem:sumP} below gives $\sum_j|P_{q,j}(w)|\le e^{q(q-1)R}<3$. For every $d\le q$, the exponent of $E_d$ has modulus at most $\frac{t}{4qR}[(1+2qR)^q-1]<\frac{tq}{4}(e^2-1)<2q^2$, since $((1+2d\rho)^q-1)/\rho$ has nonnegative coefficients and increases in $\rho\ge0$, and $|e^\zeta|\le e^{|\zeta|}$. Each angular sum is at most $(c+s)^j\le2^q$, and $\sqrt t/q<1$. Hence $|\nu(w)|<M_q$ on the disk, Cauchy's estimate gives $|b_k|\le M_qq^{2k}$ for the Taylor coefficients, and for real $0<w\le1/(2q^2)$, $|\nu(w)-V_q-c_1w|\le2M_qq^4w^2$. If $n\ge N(q)$ then $2M_qq^4w\le1/(36q^2)<|c_1|$, so $\nu(w)<V_q$. This threshold already equals $488038239039168$ at $q=3$ and is quantitatively ineffective. Section~\ref{sec:polytail} replaces it.
+
+\subsection{\texorpdfstring{A polynomial threshold for every $q\ge3$}{A polynomial threshold for every q>=3}}\label{sec:polytail}
+
+We now prove the last claim of Theorem~\ref{thm:tail}: $\nu_{q,n}<V_q$ whenever $n\ge N'(q)=622080\,q^3$. The constant is deliberately rounded up through several elementary bounds and is not claimed to be optimal. The proof uses a small complex disk and keeps the damping factor $a^d$ in every term.
+
+\begin{lemma}[three estimates at the optimizer]\label{lem:three}
+At the principal optimizer,
+\begin{equation}\label{eq:three}
+ t<\log(2q)<2\log q,\qquad V_q>\frac{\sqrt t}{10q},\qquad -\frac{c_1}{V_q}>\frac{4q}{81}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\emph{Bound on $t$.} Let $T=\log(2q)$, so $a^2=1/(2q)$ at $t=T$, and consider the trial value $h^2=1/(qT-1)$. We have $T>3/2$ because $e^{3/2}<6$. Put $k=q-1$ and $v=ah$, so $v^2=1/(2q(qT-1))$ and $kv<1$. The inequalities $\sin y\le y$ and $\cos y\ge1-y^2$ give $\tan y\le y/(1-y^2)$ for $0\le y<1$, hence $\tan(k\arctan v)\le\tan(kv)\le kv/(1-k^2v^2)$ and
+\[
+ h^2H_k(ah)\le\frac{k}{qT-1-k^2/(2q)}<1,
+\]
+because $T>3/2>1+k^2/(2q^2)$. Since $h\mapsto h^2H_k(ah)$ is increasing, the fixed-$T$ stationary $h$ is larger than the trial value, so $u(T)>1/(qT)$: the increasing function $qtu(t)$ has already crossed $1$ at $T$. Hence $t<T$ and $z>1/(2q)$.
+
+\emph{Bound on $V_q$.} Put $\tau=q\theta$. Note $B/A=qt-1$ by $u=A/(A+B)=1/(qt)$. Suppose $\tau\le1/4$. Then $\tan(k\theta)\le k\theta/(1-(k\theta)^2)$ and $\tan\theta\ge\theta$ give $t\le16/15$. On the other hand $A=\tan\theta<1/(3q)$, so $z=A^2(qt-1)<16/(135q)\le16/405<1/4$, which contradicts $z=e^{-t}\ge e^{-16/15}>1/4$. Thus $\tau>1/4$ and $\sin\tau>1/5$. By Bernoulli's inequality $r^q\ge c^q=(1-u)^{q/2}\ge1-qu/2=1-1/(2t)>1/2$. Together, $V_q=(\sqrt t/q)\,r^q\sin\tau>\sqrt t/(10q)$.
+
+\emph{Bound on $c_1$.} Differentiation gives
+\[
+ \frac{d}{dB}\Bigl(\arctan B-\frac{3B}{3+B^2}\Bigr)=\frac{4B^4}{(1+B^2)(3+B^2)^2}>0,
+\]
+so $B<k\theta(1+B^2/3)<kA(1+B^2/3)$. The square bracket in~\eqref{eq:c1} is then less than $-u-\frac23kuB^2=-u-\frac23kz(1-u)$, using $uB^2=z(1-u)$. Since $D\le1$, $z>1/(2q)$, $u<1/q$ and $k\ge2q/3$,
+\[
+ -\frac{c_1}{V_q}>\frac{k^2z(1-u)}{3D}>\frac{k^3}{6q^2}\ge\frac{4q}{81}. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[occupancy mass on a complex disk]\label{lem:sumP}
+For complex $w$ with $|w|\le\rho$ and every $r\ge0$,
+\[
+ \sum_j|P_{r+1,j}(w)|\le(1+2r\rho)\sum_i|P_{r,i}(w)|,\qquad\text{hence}\qquad \sum_j|P_{q,j}(w)|\le\prod_{r=0}^{q-1}(1+2r\rho)\le e^{q(q-1)\rho}.
+\]
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:recurrence}, which holds as a polynomial identity, each $P_{r,i}$ feeds $P_{r+1,i+1}$ with coefficient $1-iw$ and $P_{r+1,i-1}$ with coefficient $iw$. The triangle inequality gives $\sum_j|P_{r+1,j}|\le\sum_i(|1-iw|+i|w|)|P_{r,i}|\le\sum_i(1+2i\rho)|P_{r,i}|$. Since $P_{r,i}=0$ for $i>r$, only $i\le r$ occurs, which gives the factor $1+2r\rho$. Iterating from $\sum_j|P_{0,j}|=1$ and using $1+y\le e^y$ gives the product bound, and $\sum_{r<q}2r=q(q-1)$.
+\end{proof}
+
+\begin{proof}[Proof of the polynomial tail in Theorem~\ref{thm:tail}]
+Let $R=1/(8q^2)$ and $|w|\le R$. Write $E_d(w)=a^de^{\delta_d(w)}$, where $\delta_d(w)=\frac{t}{4q}\sum_{l=2}^q(-1)^l\binom ql(2d)^lw^{l-1}$. Using $\binom ql\le q^l/l!$ and $\sum_{l\ge2}y^l/l!\le\frac12y^2e^y$ at $y=2dqR$,
+\[
+ |\delta_d(w)|\le\frac{t}{4q}\sum_{l=2}^q\binom ql(2d)^lR^{l-1}\le\frac{tqd^2R}{2}e^{2qdR}<\frac{td^2}{8q}<\frac{d^2\log q}{4q},
+\]
+where the third step uses $d\le q$, so $e^{2qdR}\le e^{1/4}<2$, and the last uses $t<2\log q$ from Lemma~\ref{lem:three}. For all $1\le d\le q$ we have $(d/q)\log q\le\log(d+1)$: for $d\ge3$ because $\log x/x$ decreases on $[3,\infty)$, and for $d=1,2$ because $\log q/q\le1/e<1/2$, $\log2>1/2$ and $\log3>1$. Hence $|\delta_d(w)|<\frac14d\log(d+1)$, that is $e^{|\delta_d|}<(d+1)^{d/4}$.
+
+At the principal optimizer $c,s\ge0$, and the first-half-lobe property gives $qas=qr\sin\theta<\pi/2<2$, since $\tan\theta=as/c$ and $r=\sqrt{c^2+a^2s^2}\le1$. For every $j\le q$, using $c\le1$ and $\binom jd\le q^d/d!$,
+\begin{equation}\label{eq:S}
+ \sum_{d=0}^j\binom jdc^{j-d}(as)^de^{|\delta_d|}\le S:=\sum_{d=0}^\infty\frac{2^d(d+1)^{d/4}}{d!}<21 .
+\end{equation}
+The numerical inequality $S<21$ is certified in \file{checks/kernel_checks.py} with rational upper fourth roots for $d=0,\dots,255$. For $d\ge256$, $d!>(d/e)^d>(d/3)^d$ and $(d+1)^{1/4}\le\sqrt d$, so each term is at most $(6/\sqrt d)^d\le(3/8)^d$, and the geometric tail is added explicitly by the checker.
+
+By Lemma~\ref{lem:sumP} with $\rho=R$, $\sum_j|P_{q,j}(w)|\le e^{q(q-1)R}<e^{1/8}<8/7$. Bound the odd-$d$ form of~\eqref{eq:closed} term by term (we never take an imaginary part at complex $w$): its modulus is at most $(2\gamma/q)\sum_j|P_{q,j}|$ times the sum~\eqref{eq:S}, and $2\gamma=\sqrt t$. Therefore, using Lemma~\ref{lem:three},
+\[
+ |\nu(w)|<\frac{\sqrt t}{q}\cdot\frac87\cdot21=24\frac{\sqrt t}{q}<240\,V_q\qquad(|w|\le R).
+\]
+Cauchy's estimate on the circle $|w|=R$ bounds the Taylor coefficients by $|b_k|\le240V_qR^{-k}$, so for $0<w\le R/2$
+\[
+ |\nu(w)-V_q-c_1w|\le240V_q\frac{(w/R)^2}{1-w/R}\le480\,V_qR^{-2}w^2=30720\,V_qq^4w^2 .
+\]
+If $n\ge622080\,q^3$, then $w=1/n\le R/2$ and $30720\,q^4w\le4q/81<-c_1/V_q$, because $81\cdot30720/4=622080$. Hence $\nu(w)-V_q\le c_1w+30720\,V_qq^4w^2<0$. All global maximizers obey the same inequality by the symmetries of Section~\ref{sec:optimizer}.
+\end{proof}
+
+\paragraph{Constants checked by machine.} Every nontrivial numerical constant above is checked in exact rational arithmetic in \file{checks/kernel_checks.py}: $e^{1/4}<2$, $e^{1/8}<8/7$, $e^{3/2}<6$, $e^{16/15}<4$, $2<e<3$, $e^{1/2}<2$, $\sin(1/4)>1/5$, $S<21$, and the integer identities $81\cdot30720/4=622080$ and $216\cdot3^6\cdot2^3\cdot3^{18}=488038239039168$. The simple constants are covered implicitly through these enclosures: $\log2>1/2$ is equivalent to $e^{1/2}<2$, $\log3>1$ to $e<3$, $1/e<1/2$ to $e>2$, and $e^{-16/15}>1/4$ to $e^{16/15}<4$. The bounds $3<\pi<4$ are also checked: $\pi>3$ because $\sin(1/2)<1/2=\sin(\pi/6)$, and $\pi<4$ because $\cos^2(1)=(2\cos^2(1/2)-1)^2<1/2=\cos^2(\pi/4)$ with $\cos 1>0$. Bernoulli's inequality and the elementary inequalities for $\sin$, $\cos$ and $\tan$ are analytic facts, not numerical inputs.
+
+The threshold is very conservative: at the sizes $w=R/2$ and $w=1/(622080q^3)$, an independent 80-digit evaluation for $q\in\{3,7,21,50,100\}$ puts the true remainder below $4\times10^{-7}$ times the bound used. This observation is not part of the proof.
+
+\section{Remaining gap and diagnostic evidence}\label{sec:gap}
+
+The polynomial tail controls $n\ge622080\,q^3$. For $q\ge21$ the remaining sizes are not resolved here. An all-$q$, all-$n$ theorem would need a much sharper remainder bound valid at those sizes, or a comparison of the complete hypercube-walk expression. Positivity of the occupancy probabilities alone does not control the alternating odd-$d$ energy sum, and no coefficientwise positivity argument follows from it.
+
+A separate diagnostic (\file{checks/diagnostic.py}, which requires \texttt{mpmath}) computes principal stationary schedules at 80 decimal digits for every $q=3,\dots,40$ and every $n=1,\dots,200$, and records no ratio $\nu/V_q\ge1$. Its summary is \file{data/diagnostic_summary.json}. These are uncertified floating-point results and are not used in any proof. At $q=31$ the largest sampled ratio occurs at $n=22$, whereas at $q=30$ it occurs at $n=200$, so the finite energy need not increase with $n$ over this range; no monotonicity in $n$ is used anywhere.
+
+No result for depth $p\ge2$ is claimed, and no depth-two computation was undertaken.
+
+\subsection{Scale heuristics (sketches, not used in any proof)}\label{sec:sketch}
+
+The script \file{checks/scaling_diagnostic.py} (80-digit \texttt{mpmath}) evaluates, for $q\in\{10,20,40,60,100\}$ and
+\[
+ n\in\{1,\ q,\ \lfloor q^2/10\rfloor,\ \lfloor q^2/2\rfloor,\ q^2,\ 2q^2,\ 5q^2,\ q^3\},
+\]
+the energy ratio, the first five odd-support probabilities, the $d=1,2,3$ exponent corrections, and ratios of $M_q$ and $M_{q-2}$. Its output \file{data/scaling_diagnostic.json} is exploratory and is never a certificate input. Neither $|M_j(w)|\le|M_j(0)|$ nor monotonicity of the finite energy is assumed anywhere.
+
+The following observations are sketches. They explain the diagnostic data but are not proved here in full, and none of them is used in Theorems~\ref{thm:main} or~\ref{thm:tail}.
+
+\emph{Sketch (Poisson occupancy limit).} For $n=\lfloor xq^2\rfloor$ with $x>0$ fixed, the number of colliding pairs of throws should converge in distribution to a Poisson law with mean $1/(2x)$: its factorial moments tend to $(1/(2x))^k$, with disjoint pairs giving the leading contribution and pair configurations that share throws having fewer free labels. The probability of a triple occupancy is at most $\binom q3/n^2\to0$, and off that event $j=q-2K$, where $K$ is the number of colliding pairs. This suggests that for each fixed $k$
+\[
+ P_{q,q-2k}(1/n)\longrightarrow e^{-1/(2x)}\frac{(1/(2x))^k}{k!}.
+\]
+This accounts for the loss of mass from $j=q$, but not for a comparable loss of energy, since adjacent $M_j$ can be nearly equal.
+
+\emph{Sketch (optimizer asymptotics).} Write $\tau_q=q\theta_q$, so $1/4<\tau_q<\pi/2$ by Lemma~\ref{lem:three} and the first-half-lobe property. With $A=\tan(\tau_q/q)$, the stationarity equations give $e^{-t}=A^2(qt-1)$ and $B=(qt-1)A$. A bounded subsequence of $t$ would make the first right side tend to zero while the left side stays positive, so $t\to\infty$. Then $A=(\tau_q/q)(1+O(q^{-2}))$, $B\to\infty$, and $\arctan B=(1-1/q)\tau_q$ forces $\tau_q\to\pi/2$. This leads to
+\[
+ \frac{qe^{-t_q}}{t_q}\to\frac{\pi^2}{4},\qquad t_q+\log t_q=\log q+\log\frac4{\pi^2}+o(1),\qquad \frac{c_1}{V_q}\sim-\frac{\pi^2}{8}qt_q,
+\]
+the last by substitution in~\eqref{eq:c1}, since $u=1/(qt)$ and $D\to1$. The first-order slope thus grows like $q\log q$, not $q^2$. Also $qas\to\pi/2$ while $qa^2s^2\to0$, so the relevant absolute binomial weights for fixed $d$ involve $(qas)^d/d!$.
+
+For fixed $d$ and $x$, the exponent polynomial gives $\log(E_d(1/n)/a^d)=t_q(q-1)d^2/(2n)+O(t_q/q^2)=t_qd^2/(2xq)+O(t_q/q^2)$. At $w=0$ the adjacent-support identity of Section~\ref{sec:uniform} reads
+\[
+ \frac{\Img M_{q-2}(0)}{\Img M_q(0)}=\frac{1-2u}{D}=1-\frac{(1+z)u}{D},
+\]
+so an $O(1)$ loss of two-site supports changes the relative energy by only $O(1/(qt))$. Combining these sketches with the first derivative suggests the formal expansion
+\[
+ \nu_{q,\lfloor xq^2\rfloor}/V_q\;\overset{\text{formally}}{=}\;1-\frac{\pi^2}{8x}\frac{t_q}{q}+o(t_q/q),
+\]
+which is a diagnostic prediction, not a theorem. Uniform summation errors and explicit finite-$q$ cutoffs over the whole intermediate window would be needed; even a proved asymptotic at each fixed $x$ would not cover $x\to0$ or $x\to\infty$ with $q$. No finite $Q_0$ with an all-$n$ theorem for every $q\ge Q_0$ has been obtained.
+
+\section{Reproducibility}\label{sec:repro}
+
+Everything in Sections~\ref{sec:certificates} to~\ref{sec:polytail} that is checked by machine is checked by one offline command, run from the repository root with the Python standard library only:
+\begin{center}
+\texttt{python3 -B checks/verify.py}
+\end{center}
+It runs \file{checks/kernel_checks.py} (exponential and $\phi$ enclosures, proof constants), \file{checks/replay.py} (Section~\ref{sec:arith}), the verifiers in \file{checks/certify.py} and \file{checks/higher.py} on the two certificates, and \file{checks/corruptions.py} (1092 negative controls). It must not be run with \texttt{-O}. The command \texttt{python3 -B checks/regenerate.py} regenerates both certificates from scratch and requires byte-identical output. The diagnostics in Section~\ref{sec:gap} are separate and need \texttt{mpmath}.
+
+\section*{Provenance and AI-use statement}
+
+The primary source is~\cite{KBLS}, read in full in its arXiv HTML version 1; \file{data/provenance.json} records SHA-256 hashes of the snapshots used. \file{checks/CONVENTIONS.md} fixes the normalization independently of this text.
+
+This work was carried out by AI agents under the supervision of Sohaib Ali, who directed the work, decided what to claim, and is responsible for the result. Gemini 4 Neon surveyed the catalogue and the literature and selected the problem. GPT-6.3 Astra pinned the conventions against the source, derived the formulas and proofs, and wrote the verification code and certificates. Claude Opus 5.5 carried out two independent adversarial audits, which checked the derivations by hand and with independent 80-digit computations and led to the corrections incorporated here, and prepared this manuscript and release. AI use is not evidence for or against correctness; the argument is meant to be checked on its own terms, and the numerical obligations by rerunning the verifier.
+
+\begin{thebibliography}{9}
+\bibitem{KBLS}
+M.~Khan, S.~Boulebnane, J.~Larson and R.~Shaydulin,
+\emph{Finite-size corrections to the quantum approximate optimization algorithm on arbitrary order spin glasses},
+arXiv:2612.19258v1 (2026), \url{https://arxiv.org/abs/2612.19258v1}.
+
+\bibitem{OQP}
+Open Quantum Problems, entry A59, ``Finite-size QAOA on spin glasses never beats its thermodynamic limit'',
+\url{https://github.com/jpbruneton/open_quantum_problems}.
+\end{thebibliography}
+
+\end{document}

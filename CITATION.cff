@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Depth-one QAOA on pure spin glasses: certified finite-size bounds for q=3,...,20 and a polynomial tail for every q>=3"
+type: software
+authors:
+  - family-names: Ali
+    given-names: Sohaib
+date-released: 2026-12-17
+version: "1.0.0"
+license: [MIT, CC-BY-4.0]
+references:
+  - type: article
+    title: "Finite-size corrections to the quantum approximate optimization algorithm on arbitrary order spin glasses"
+    authors:
+      - family-names: Khan
+      - family-names: Boulebnane
+      - family-names: Larson
+      - family-names: Shaydulin
+    identifiers:
+      - type: other
+        value: "arXiv:2612.19258v1"
+    url: "https://arxiv.org/abs/2612.19258v1"
